@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Group picker</title><style>
+body{font-family:system-ui,sans-serif;background:#fff;color:#222;max-width:720px;margin:auto;padding:16px}
+button{border:1px solid #d6336c;background:#fff;color:#d6336c;border-radius:20px;padding:7px 13px;margin:3px;cursor:pointer}
+button.on{background:#d6336c;color:#fff}
+.key{font-size:13px;margin:10px 0}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 12px;vertical-align:-1px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f0f0}
+.name{width:120px;font-size:14px;font-weight:600}.name small{display:block;font-weight:400;color:#777}
+.bars{flex:1}.line{display:flex;align-items:center;gap:8px;height:18px}
+.track{position:relative;flex:1;height:11px}.f{position:absolute;height:100%;border-radius:3px}
+.zero{position:absolute;top:-4px;bottom:-4px;width:1px;background:#999}.ci{position:absolute;top:5px;height:2px;background:#222}
+.val{width:62px;font-size:12px;text-align:right}
+.dohover{cursor:help}
+#tip{position:fixed;z-index:9;max-width:290px;background:#222;color:#fff;font-size:13px;line-height:1.4;padding:9px 11px;border-radius:8px;pointer-events:none;box-shadow:0 4px 14px #0004}
+.sub{font-size:14px;color:#555;margin:-6px 0 14px}
+.lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#888;margin:14px 0 2px}
+.row:last-child{border-bottom:none}
+.foot{margin-top:22px;padding-top:16px;border-top:1px solid #eee}
+.foot button{margin:0}
+#help{font-size:13px;color:#555;background:#fafafa;border-radius:10px;padding:12px 14px;margin-top:14px;line-height:1.55}
+</style></head><body>
+<h2>What people say they want vs. what goes with a yes</h2>
+<p class="sub">Compare what each group says it wants in a partner (SAY) with the partner traits, as rated by others who met the same partner, that go with saying yes (DO).</p>
+<div class="lab">Compare by</div><div id="g"></div>
+<div class="lab">Choose a group</div><div id="l"></div><p id="who"></p>
+<div class="key"><i style="background:#9a9a9a;margin-left:0"></i>SAY: points out of 100<i style="background:#d6336c"></i>DO: change in odds of yes (hover a pink bar)<br>
+<small>Grey and pink use different scales: compare the order of traits, not bar lengths across colours.</small></div>
+<div id="chart"></div>
+<div class="foot"><button id="how" aria-expanded="false">How to read this</button>
+<div id="help" hidden><b>SAY:</b> the average points (out of 100) that people in the group gave each trait before the event.<br>
+<b>DO:</b> if others who met a partner rate them 1 point higher on a trait, the odds that someone in the selected group says yes to that partner change by the % shown. Using other people's ratings keeps out the dater's own bias towards partners they already like.
+Odds compare yes with no, so +98% roughly doubles the odds. It is not a 98% chance.<br>
+A negative number (bar left of the line) means lower odds, with the other ratings held fixed. Black line = 95% range; traits with overlapping ranges are close to tied.
+Hover (or tap) a pink bar for an example. This shows a link, not proof of cause.
+Age, field and race results are adjusted for gender; the SAY points are not. Groups under 50 people are hidden.</div></div>
+<div id="tip" hidden></div>
+<script>
+const D={"Gender": {"Men": {"n": 277, "say": [["Attractive", 27.1], ["Intelligent", 19.4], ["Fun", 17.5], ["Sincere", 16.4], ["Shared interests", 11.0], ["Ambitious", 8.6]], "do": [["Attractive", 82, 62, 105], ["Fun", 25, 10, 43], ["Intelligent", 24, 0, 52], ["Shared interests", 1, -16, 21], ["Ambitious", -3, -18, 15], ["Sincere", -30, -42, -14]]}, "Women": {"n": 274, "say": [["Intelligent", 20.9], ["Sincere", 18.3], ["Attractive", 18.0], ["Fun", 17.3], ["Ambitious", 12.9], ["Shared interests", 12.7]], "do": [["Attractive", 63, 48, 79], ["Fun", 23, 9, 40], ["Shared interests", 14, -3, 34], ["Intelligent", 5, -16, 31], ["Sincere", -10, -24, 6], ["Ambitious", -15, -28, 2]]}}, "Age": {"24 and under": {"n": 186, "say": [["Attractive", 22.0], ["Intelligent", 19.8], ["Fun", 18.1], ["Sincere", 16.8], ["Ambitious", 11.7], ["Shared interests", 11.6]], "do": [["Attractive", 77, 57, 100], ["Fun", 21, 1, 44], ["Shared interests", 17, -4, 43], ["Intelligent", 6, -17, 36], ["Sincere", -15, -30, 4], ["Ambitious", -23, -38, -6]]}, "25 to 27": {"n": 178, "say": [["Attractive", 22.4], ["Intelligent", 20.2], ["Fun", 17.7], ["Sincere", 17.3], ["Shared interests", 11.6], ["Ambitious", 10.7]], "do": [["Attractive", 79, 57, 105], ["Intelligent", 14, -12, 49], ["Shared interests", 14, -6, 38], ["Fun", 13, -2, 31], ["Ambitious", -5, -22, 17], ["Sincere", -23, -39, -2]]}, "28 and over": {"n": 179, "say": [["Attractive", 23.4], ["Intelligent", 20.4], ["Sincere", 17.8], ["Fun", 16.3], ["Shared interests", 12.3], ["Ambitious", 9.8]], "do": [["Attractive", 65, 44, 89], ["Fun", 40, 19, 65], ["Intelligent", 18, -13, 58], ["Ambitious", 7, -15, 34], ["Shared interests", -7, -26, 17], ["Sincere", -20, -37, 2]]}}, "Field": {"Arts": {"n": 60, "say": [["Intelligent", 21.6], ["Attractive", 19.0], ["Fun", 17.5], ["Sincere", 17.3], ["Shared interests", 13.7], ["Ambitious", 11.0]], "do": [["Intelligent", 83, 13, 197], ["Attractive", 71, 33, 120], ["Fun", 44, 9, 90], ["Shared interests", 4, -24, 42], ["Sincere", -23, -49, 16], ["Ambitious", -29, -50, 0]]}, "Business": {"n": 130, "say": [["Attractive", 28.5], ["Intelligent", 18.5], ["Fun", 17.1], ["Sincere", 15.7], ["Shared interests", 10.6], ["Ambitious", 9.5]], "do": [["Attractive", 104, 71, 145], ["Fun", 32, 11, 58], ["Ambitious", 27, -4, 66], ["Intelligent", -2, -29, 34], ["Shared interests", -13, -33, 11], ["Sincere", -27, -44, -4]]}, "STEM": {"n": 140, "say": [["Attractive", 20.8], ["Intelligent", 20.3], ["Sincere", 18.1], ["Fun", 17.3], ["Shared interests", 12.3], ["Ambitious", 11.3]], "do": [["Attractive", 55, 34, 78], ["Shared interests", 30, 1, 69], ["Intelligent", 23, -5, 60], ["Fun", 15, -5, 40], ["Ambitious", -7, -25, 14], ["Sincere", -31, -45, -14]]}, "Social fields": {"n": 122, "say": [["Intelligent", 20.1], ["Attractive", 19.8], ["Sincere", 18.5], ["Fun", 17.1], ["Shared interests", 12.7], ["Ambitious", 11.7]], "do": [["Attractive", 73, 50, 99], ["Fun", 22, 1, 48], ["Sincere", 9, -16, 41], ["Shared interests", -3, -26, 28], ["Intelligent", -5, -32, 34], ["Ambitious", -14, -36, 15]]}}, "Race": {"Asian": {"n": 136, "say": [["Attractive", 21.1], ["Sincere", 19.2], ["Intelligent", 18.8], ["Fun", 16.4], ["Shared interests", 13.5], ["Ambitious", 11.0]], "do": [["Attractive", 50, 29, 73], ["Shared interests", 18, -6, 49], ["Intelligent", 15, -15, 56], ["Fun", 11, -7, 33], ["Ambitious", -19, -36, 3], ["Sincere", -20, -38, 5]]}, "White": {"n": 304, "say": [["Attractive", 23.4], ["Intelligent", 20.7], ["Fun", 17.9], ["Sincere", 16.3], ["Shared interests", 11.2], ["Ambitious", 10.4]], "do": [["Attractive", 90, 72, 111], ["Fun", 16, 3, 32], ["Intelligent", 16, -6, 44], ["Shared interests", 13, -4, 32], ["Ambitious", -1, -16, 17], ["Sincere", -26, -38, -11]]}}}; const $=id=>document.getElementById(id); let grouping=Object.keys(D)[0], level, TIPS=[];
+const TRAIT={"Attractive":"attractiveness","Sincere":"sincerity","Intelligent":"intelligence","Fun":"fun","Ambitious":"ambition","Shared interests":"shared interests"};
+const all=Object.values(D).flatMap(x=>Object.values(x));
+const lo=Math.min(0,...all.flatMap(v=>v.do.map(r=>r[2]))), hi=Math.max(...all.flatMap(v=>v.do.map(r=>r[3])));
+const sayMax=Math.max(...all.flatMap(v=>v.say.map(r=>r[1])));
+const zero=-lo/(hi-lo)*100, pos=v=>(v-lo)/(hi-lo)*100;
+function pills(el,items,active,pick){el.innerHTML="";items.forEach(t=>{const b=document.createElement("button");
+ b.textContent=t;b.className=t===active?"on":"";b.onclick=()=>pick(t);el.appendChild(b)})}
+function who(){ if(grouping==="Gender") return level==="Men"?{s:"a man",p:"his"}:{s:"a woman",p:"her"};
+ return {s:"a person in the "+level+" group",p:"their"}; }
+function tip(r){const w=who(), n=Math.abs(r[1]);
+ const change=n===0?"stay about the same":((r[1]>0?"increase":"decrease")+" by "+n+"%");
+ let t="If a partner is rated 1 point higher on "+TRAIT[r[0]]+" by others who met them, the odds that "+w.s+" says yes to them "+change+" (other ratings held fixed).";
+ if(r[2]<=0&&r[3]>=0) t+=" This could be no real change: the likely range includes 0%.";
+ return t;}
+function draw(){const G=D[grouping]; if(!(level in G)) level=Object.keys(G)[0]; const v=G[level];
+ pills($("g"),Object.keys(D),grouping,t=>{grouping=t;draw()});
+ pills($("l"),Object.keys(G),level,t=>{level=t;draw()});
+ $("who").textContent=level+" · "+v.n+" people · traits ordered by what goes with a yes";
+ TIPS=v.do.map(tip); $("tip").hidden=true;
+ $("chart").innerHTML=v.do.map((r,i)=>{const k=v.say.findIndex(s=>s[0]===r[0]), pts=v.say[k][1];
+  return `<div class="row"><div class="name">${r[0]}<small>say #${k+1} · do #${i+1}</small></div><div class="bars">
+  <div class="line"><div class="track"><div class="zero" style="left:${zero}%"></div>
+   <div class="f" style="background:#9a9a9a;left:${zero}%;width:${pts/sayMax*(100-zero)}%"></div></div><div class="val">${pts} pts</div></div>
+  <div class="line dohover" data-i="${i}"><div class="track"><div class="zero" style="left:${zero}%"></div>
+   <div class="f" style="background:#d6336c;left:${Math.min(zero,pos(r[1]))}%;width:${Math.abs(pos(r[1])-zero)}%"></div>
+   <div class="ci" style="left:${pos(r[2])}%;width:${pos(r[3])-pos(r[2])}%"></div></div><div class="val">${r[1]>0?"+":""}${r[1]}%</div></div>
+  </div></div>`}).join("");}
+const tipEl=$("tip");
+function showTip(e){const el=e.target.closest(".dohover"); if(!el){tipEl.hidden=true;return}
+ tipEl.textContent=TIPS[+el.dataset.i]; tipEl.hidden=false;
+ const x=Math.min(e.clientX+14,window.innerWidth-tipEl.offsetWidth-8);
+ const y=(e.clientY+16+tipEl.offsetHeight>window.innerHeight)?e.clientY-tipEl.offsetHeight-12:e.clientY+16;
+ tipEl.style.left=Math.max(4,x)+"px"; tipEl.style.top=Math.max(4,y)+"px";}
+$("chart").addEventListener("mousemove",showTip);
+$("chart").addEventListener("click",showTip);
+$("chart").addEventListener("mouseleave",()=>{tipEl.hidden=true});
+document.addEventListener("click",e=>{if(!e.target.closest(".dohover"))tipEl.hidden=true});
+$("how").onclick=()=>{const h=$("help");h.hidden=!h.hidden;$("how").className=h.hidden?"":"on";$("how").setAttribute("aria-expanded",!h.hidden)};
+draw();
+</script></body></html>

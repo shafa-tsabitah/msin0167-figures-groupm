@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Match meter</title><style>
+body{font-family:system-ui,sans-serif;background:#fff;color:#222;max-width:600px;margin:auto;padding:16px}
+h2{text-align:center;margin:6px 0}
+.sub{text-align:center;font-size:14px;color:#555;margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid #d6336c;background:#fff;color:#d6336c;border-radius:14px;padding:8px 12px;cursor:pointer;font-size:14px;text-align:center;line-height:1.25}
+.chip small{display:block;font-size:11px;opacity:.8}
+.chip.on{background:#d6336c;color:#fff}
+.score{font-size:52px;font-weight:800;color:#d6336c;text-align:center;margin-top:14px}
+.track{height:42px;background:#eee;border-radius:21px;overflow:hidden;margin:8px 0 4px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#ff8a80,#d6336c);transition:width .9s}
+.ends{display:flex;justify-content:space-between;gap:16px;font-size:12px;color:#666}
+.ends span:last-child{text-align:right}
+#interp{margin-top:14px;background:#fafafa;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
+#interp p{margin:0 0 8px}#interp p:last-child{margin:0}
+.actions{text-align:center;margin-top:14px}
+.act{border:1px solid #d6336c;background:#fff;color:#d6336c;border-radius:20px;padding:7px 14px;margin:3px;cursor:pointer;font-size:14px}
+.note{font-size:12px;color:#666;margin-top:14px;line-height:1.5}
+</style></head><body>
+<h2>How well can we predict a "yes"?</h2>
+<p class="sub">Switch on the information a platform could use. Each switch works on its own.</p>
+<div class="chips" id="chips"></div>
+<div class="score" id="score">0.50</div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<div class="ends"><span>0.5 = random chance, like flipping a coin</span><span>1.0 = every yes perfectly predicted</span></div>
+<div id="interp"></div>
+<div class="actions"><button class="act" id="play" type="button">&#9654; Play: add one at a time</button><button class="act" id="reset" type="button">Reset</button></div>
+<p class="note">Score = AUC: how well the model ranks dates that ended in a yes above dates that ended in a no, tested on event waves it had not seen.
+It is <b>not</b> the chance of a match. Past behaviour is measured from each person's other dates in the event.</p>
+<script>
+const S={"0000": 0.5, "0001": 0.8441560393695444, "0010": 0.8032437821246172, "0011": 0.8986413202413456, "0100": 0.5725316537875758, "0101": 0.8432726343297376, "0110": 0.8046361218144429, "0111": 0.898159202408776, "1000": 0.5886523043161916, "1001": 0.8457487594663073, "1010": 0.8058398079717012, "1011": 0.8988958606765441, "1100": 0.6129356197521506, "1101": 0.8450745957883852, "1110": 0.8054645479918677, "1111": 0.897889455054195};
+const F=[
+ {n:"Personal details",d:"gender, age, race, how much race and religion matter to them, and the age gap between the two people"},
+ {n:"Preferences & interests",d:"what they say they want, what their date says they want, their interests, and how alike the two people's interests are"},
+ {n:"Past behaviour",d:"how often they say yes on their other dates, and how often others say yes to them"},
+ {n:"Meeting ratings",d:"how they rated their date after meeting (attractive, sincere, intelligent, fun, ambitious, shared interests) and how much they liked them"}];
+const $=id=>document.getElementById(id);
+let on=[0,0,0,0], prev=0.5, timer;
+const key=a=>a.join("");
+const alone=i=>{const a=[0,0,0,0];a[i]=1;return S[key(a)]};
+function band(s){return s<0.55?"about the same as random guessing":s<0.65?"only a little better than guessing":s<0.75?"a fair prediction":s<0.85?"a good prediction":"a strong prediction"}
+function size(d){const a=Math.abs(d), g=d>=0?"gain":"loss";return a<0.01?"almost no change":a<0.03?"a small "+g:a<0.10?"a clear "+g:"a big "+g}
+const chips=F.map((f,i)=>{const b=document.createElement("button");b.type="button";b.className="chip";
+ b.innerHTML=f.n+"<small>on its own: "+alone(i).toFixed(2)+"</small>";b.title=f.n+": "+f.d;
+ b.onclick=()=>{clearInterval(timer);on[i]=1-on[i];render(i)};$("chips").appendChild(b);return b});
+function render(ch){const s=S[key(on)], n=on.reduce((a,b)=>a+b,0), lines=[];
+ chips.forEach((b,i)=>{b.className="chip"+(on[i]?" on":"");b.setAttribute("aria-pressed",on[i]?"true":"false")});
+ $("score").textContent=s.toFixed(2); $("fill").style.width=((s-0.5)/0.5*100)+"%";
+ if(n===0) lines.push("<b>Nothing switched on.</b> With no information the model can only guess, so the score is 0.50.");
+ else lines.push("<b>"+s.toFixed(2)+" is "+band(s)+".</b> Pick one date that ended in a yes and one that ended in a no: the model ranks the yes date higher about "+Math.round(s*100)+" times out of 100.");
+ if(ch!==null){const d=s-prev;
+  lines.push("<b>"+(on[ch]?"Added ":"Removed ")+F[ch].n+":</b> "+prev.toFixed(2)+" to "+s.toFixed(2)+" ("+(d>=0?"+":"")+d.toFixed(2)+"), "+size(d)+". "+F[ch].n+" = "+F[ch].d+".");}
+ if(on[3]) lines.push("<b>Timing:</b> meeting ratings are given after the date, so this score cannot help choose who to introduce.");
+ else if(n) lines.push("<b>Timing:</b> everything switched on is known before two people meet.");
+ $("interp").innerHTML=lines.map(t=>"<p>"+t+"</p>").join("");
+ prev=s;}
+function reset(){clearInterval(timer);on=[0,0,0,0];prev=0.5;render(null)}
+$("reset").onclick=reset;
+$("play").onclick=()=>{reset();let i=0;timer=setInterval(()=>{on[i]=1;render(i);i++;if(i>=4)clearInterval(timer)},1600)};
+render(null);
+</script></body></html>
